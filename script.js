@@ -80,15 +80,16 @@ document.addEventListener('DOMContentLoaded', function() {
     });
     
     /* =====================================================
-       FORMULARIO DE CONTACTO
+       FORMULARIO DE CONTACTO (FORMSPREE)
        ===================================================== */
     
     // Obtiene el formulario de contacto
     const contactForm = document.getElementById('contactForm');
+    const submitButton = contactForm.querySelector('.submit-button');
     
     // Agrega un "escuchador" para cuando se envía el formulario
-    contactForm.addEventListener('submit', function(event) {
-        // Evita que el formulario se envíe de forma tradicional (por defecto)
+    contactForm.addEventListener('submit', async function(event) {
+        // Evita que el formulario se envíe de forma tradicional
         event.preventDefault();
         
         // Obtiene los valores de los campos del formulario
@@ -96,32 +97,45 @@ document.addEventListener('DOMContentLoaded', function() {
         const email = document.getElementById('email').value;
         const mensaje = document.getElementById('mensaje').value;
         
-        // Imprime en la consola del navegador los datos del formulario
-        console.log('====================');
-        console.log('Formulario enviado correctamente');
-        console.log('Nombre:', nombre);
-        console.log('Email:', email);
-        console.log('Mensaje:', mensaje);
-        console.log('====================');
+        // Deshabilita el botón y cambia el texto
+        submitButton.disabled = true;
+        submitButton.textContent = 'Enviando...';
         
-        // Muestra una alerta al usuario
-        alert('¡Mensaje enviado exitosamente! Revisa la consola del navegador para ver los datos.');
-        
-        // Limpia los campos del formulario después de enviarlo
-        contactForm.reset();
-        
-        /* NOTA: En un proyecto real, aquí enviarías los datos a un servidor
-         * mediante una petición AJAX o Fetch API. Ejemplo:
-         * 
-         * fetch('https://api.ejemplo.com/contacto', {
-         *     method: 'POST',
-         *     headers: { 'Content-Type': 'application/json' },
-         *     body: JSON.stringify({ nombre, email, mensaje })
-         * })
-         * .then(response => response.json())
-         * .then(data => console.log('Éxito:', data))
-         * .catch(error => console.error('Error:', error));
-         */
+        try {
+            // Crea FormData para enviar a Formspree
+            const formData = new FormData();
+            formData.append('_subject', `Mensaje de ${nombre} desde SINTECCOMUN`);
+            formData.append('nombre', nombre);
+            formData.append('email', email);
+            formData.append('mensaje', mensaje);
+            
+            // Envía los datos a Formspree
+            const response = await fetch('https://formspree.io/f/mpwodddn', {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'Accept': 'application/json'
+                }
+            });
+            
+            if (response.ok) {
+                // Muestra mensaje de éxito
+                showNotification('¡Mensaje enviado exitosamente!');
+                
+                // Limpia los campos del formulario después de enviarlo
+                contactForm.reset();
+            } else {
+                const errorData = await response.json();
+                throw new Error(errorData.error || 'Error al enviar el formulario');
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            showNotification('Error al enviar el mensaje. Por favor intenta de nuevo.');
+        } finally {
+            // Restaura el botón
+            submitButton.disabled = false;
+            submitButton.textContent = 'Enviar Mensaje';
+        }
     });
     
     /* =====================================================
